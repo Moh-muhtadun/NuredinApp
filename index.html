@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amharic Speech to Text</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #334155;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            color: #1a202c;
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .main-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .text-area-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        button {
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            font-weight: 600;
+        }
+        button:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        #status {
+            font-size: 1rem;
+            color: #64748b;
+            margin-bottom: 1.5rem;
+            min-height: 24px;
+        }
+        .translation-section {
+            margin-top: 2rem;
+            text-align: left;
+        }
+        .translation-section h2 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+            color: #1a202c;
+        }
+        #transcript-container,
+        #translation-container {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: left;
+            min-height: 150px;
+            font-size: 1.1rem;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            outline: none;
+            position: relative;
+        }
+        #transcript-container:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
+        }
+        #translation-status {
+            font-size: 1rem;
+            color: #64748b;
+            margin-top: 0.5rem;
+        }
+        .icon-button {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            padding: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+        .clear-icon-button {
+            background-color: #dc2626;
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
+        }
+        .clear-icon-button:hover {
+            background-color: #b91c1c;
+            transform: translateY(-2px);
+        }
+        .play-icon-button {
+            background-color: #10b981;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .play-icon-button:hover {
+            background-color: #047857;
+            transform: translateY(-2px);
+        }
+        .swap-icon-button {
+            background-color: #8b5cf6;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+        .swap-icon-button:hover {
+            background-color: #7c3aed;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Amharic Speech to Text</h1>
+        <p id="status">Press the Start button to turn on the microphone.</p>
+        
+        <div class="main-controls">
+            <button id="startButton">Start</button>
+            <button id="stopButton" disabled>Stop</button>
+            <button id="copyButton">Copy</button>
+        </div>
+
+        <div id="transcript-container" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true">
+            <!-- Transcribed Amharic text will appear here. The content is directly editable. -->
+        </div>
+
+        <div class="text-area-controls">
+            <button id="playAmharicButton" class="icon-button play-icon-button">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="24px" height="24px">
+                    <path d="M8 5v14l11-7z"/>
+                    <path d="M0 0h24v24H0z" fill="none"/>
+                </svg>
+            </button>
+            <button id="swapButton" class="icon-button swap-icon-button">
+                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="24px" height="24px">
+                    <path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/>
+                    <path d="M0 0h24v24H0z" fill="none"/>
+                </svg>
+            </button>
+            <button id="clearButton" class="icon-button clear-icon-button">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="24px" height="24px">
+                    <path d="M0 0h24v24H0V0z" fill="none"/>
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="translation-section">
+            <h2>English Translation</h2>
+            <p id="translation-status"></p>
+            <div id="translation-container">
+                <!-- English translation will appear here -->
+            </div>
+            <div class="text-area-controls">
+                <button id="playTranslationButton" class="icon-button play-icon-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="white" width="24px" height="24px">
+                        <path d="M8 5v14l11-7z"/>
+                        <path d="M0 0h24v24H0z" fill="none"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check for Web Speech API support
+        window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (window.SpeechRecognition && window.speechSynthesis) {
+            // Create a new SpeechRecognition object
+            const recognition = new SpeechRecognition();
+            // Set the language to Amharic (Ethiopia)
+            recognition.lang = 'am-ET';
+            // Set to true to get results while speaking, not just at the end
+            recognition.interimResults = true;
+            // Get references to DOM elements
+            const startButton = document.getElementById('startButton');
+            const stopButton = document.getElementById('stopButton');
+            const copyButton = document.getElementById('copyButton');
+            const playAmharicButton = document.getElementById('playAmharicButton');
+            const playTranslationButton = document.getElementById('playTranslationButton');
+            const clearButton = document.getElementById('clearButton');
+            const swapButton = document.getElementById('swapButton');
+            const statusDiv = document.getElementById('status');
+            const transcriptContainer = document.getElementById('transcript-container');
+            const translationContainer = document.getElementById('translation-container');
+            const translationStatusDiv = document.getElementById('translation-status');
+
+            let finalTranscript = '';
+
+            // Function to check if a voice is available for a given language
+            function isLanguageSupported(lang) {
+                const voices = window.speechSynthesis.getVoices();
+                return voices.some(voice => voice.lang.includes(lang));
+            }
+
+            // Function to handle the translation
+            async function translateToEnglish(text) {
+                translationStatusDiv.textContent = 'Translating...';
+                translationContainer.textContent = '';
+                const prompt = `Translate the following Amharic text to English. Return only the translated text, nothing else: ${text}`;
+                let chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                let retries = 0;
+                const maxRetries = 5;
+                const baseDelay = 1000;
+
+                while (retries < maxRetries) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const result = await response.json();
+                        if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            const translatedText = result.candidates[0].content.parts[0].text;
+                            translationContainer.textContent = translatedText;
+                            translationStatusDiv.textContent = 'Translation ready!';
+                            return; // Exit the loop on success
+                        } else {
+                            translationContainer.textContent = 'No translation found.';
+                            translationStatusDiv.textContent = 'Translation error occurred.';
+                            console.error('API response was not as expected:', result);
+                            return; // Exit the loop on unexpected response
+                        }
+                    } catch (error) {
+                        retries++;
+                        console.error(`API call failed. Retrying... (${retries}/${maxRetries})`);
+                        if (retries < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, baseDelay * Math.pow(2, retries)));
+                        } else {
+                            translationContainer.textContent = 'Translation error occurred.';
+                            translationStatusDiv.textContent = 'API call failed.';
+                            console.error('Max retries exceeded:', error);
+                        }
+                    }
+                }
+            }
+
+            async function translateToAmharic(text) {
+                translationStatusDiv.textContent = 'Translating...';
+                translationContainer.textContent = '';
+                const prompt = `Translate the following English text to Amharic. Return only the translated text, nothing else: ${text}`;
+                let chatHistory = [];
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = "";
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                
+                let retries = 0;
+                const maxRetries = 5;
+                const baseDelay = 1000;
+
+                while (retries < maxRetries) {
+                    try {
+                        const response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const result = await response.json();
+                        if (result.candidates && result.candidates.length > 0 &&
+                            result.candidates[0].content && result.candidates[0].content.parts &&
+                            result.candidates[0].content.parts.length > 0) {
+                            const translatedText = result.candidates[0].content.parts[0].text;
+                            translationContainer.textContent = translatedText;
+                            translationStatusDiv.textContent = 'Translation ready!';
+                            return; // Exit the loop on success
+                        } else {
+                            translationContainer.textContent = 'No translation found.';
+                            translationStatusDiv.textContent = 'Translation error occurred.';
+                            console.error('API response was not as expected:', result);
+                            return; // Exit the loop on unexpected response
+                        }
+                    } catch (error) {
+                        retries++;
+                        console.error(`API call failed. Retrying... (${retries}/${maxRetries})`);
+                        if (retries < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, baseDelay * Math.pow(2, retries)));
+                        } else {
+                            translationContainer.textContent = 'Translation error occurred.';
+                            translationStatusDiv.textContent = 'API call failed.';
+                            console.error('Max retries exceeded:', error);
+                        }
+                    }
+                }
+            }
+
+            // Function to handle Text-to-Speech for Amharic
+            function speakAmharic() {
+                if (!isLanguageSupported('am')) {
+                    statusDiv.textContent = 'Amharic TTS voice not supported by your browser. Please check your OS language settings or try a different browser.';
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const text = transcriptContainer.textContent;
+                if (text.trim() !== '') {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'am-ET';
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            // Function to handle Text-to-Speech for English
+            function speakEnglish() {
+                window.speechSynthesis.cancel();
+                const text = translationContainer.textContent;
+                if (text.trim() !== '') {
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'en-US';
+                    window.speechSynthesis.speak(utterance);
+                }
+            }
+
+            // Event handler for when speech is recognized
+            recognition.addEventListener('result', (e) => {
+                let interimTranscript = '';
+                for (let i = e.resultIndex; i < e.results.length; i++) {
+                    const transcript = e.results[i][0].transcript;
+                    if (e.results[i].isFinal) {
+                        finalTranscript += transcript + '። '; // Add punctuation for a clean sentence
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+                // Display the current, real-time transcript
+                transcriptContainer.textContent = finalTranscript + interimTranscript;
+            });
+
+            // Event handler for when the recognition starts
+            recognition.addEventListener('start', () => {
+                statusDiv.textContent = 'Listening now. Speak...';
+                startButton.disabled = true;
+                stopButton.disabled = false;
+                translationStatusDiv.textContent = '';
+                translationContainer.textContent = '';
+            });
+
+            // Event handler for when the recognition ends
+            recognition.addEventListener('end', () => {
+                statusDiv.textContent = 'Speech ended.';
+                startButton.disabled = false;
+                stopButton.disabled = true;
+                // Update the final transcript and then translate it
+                const currentTranscript = transcriptContainer.textContent.trim();
+                if (currentTranscript !== '') {
+                    translateToEnglish(currentTranscript);
+                }
+            });
+
+            // Event handler for errors
+            recognition.addEventListener('error', (e) => {
+                if (e.error === 'no-speech') {
+                    statusDiv.textContent = 'No speech was detected. Please try again.';
+                } else if (e.error === 'network') {
+                    statusDiv.textContent = 'Network error occurred. Please check your internet connection and try again.';
+                } else {
+                    statusDiv.textContent = `Error occurred: ${e.error}`;
+                }
+                console.error('Speech recognition error:', e.error);
+                startButton.disabled = false;
+                stopButton.disabled = true;
+            });
+
+            // Start button click listener
+            startButton.addEventListener('click', () => {
+                finalTranscript = ''; // Clear previous transcript
+                transcriptContainer.textContent = '';
+                translationContainer.textContent = '';
+                try {
+                    recognition.start();
+                } catch(e) {
+                    console.error("Error starting recognition:", e);
+                    statusDiv.textContent = "Error starting microphone. Please refresh the page and try again.";
+                    startButton.disabled = false;
+                    stopButton.disabled = true;
+                }
+            });
+
+            // Stop button click listener
+            stopButton.addEventListener('click', () => {
+                recognition.stop();
+            });
+            
+            // Clear button click listener
+            clearButton.addEventListener('click', () => {
+                transcriptContainer.textContent = '';
+                translationContainer.textContent = '';
+                finalTranscript = '';
+                translationStatusDiv.textContent = '';
+                statusDiv.textContent = 'Press the Start button to turn on the microphone.';
+            });
+
+            // Copy button click listener
+            copyButton.addEventListener('click', () => {
+                const textToCopy = transcriptContainer.textContent;
+                const el = document.createElement('textarea');
+                el.value = textToCopy;
+                document.body.appendChild(el);
+                el.select();
+                document.execCommand('copy');
+                document.body.removeChild(el);
+                statusDiv.textContent = 'Text copied!';
+            });
+            
+            // Play button click listeners
+            playAmharicButton.addEventListener('click', speakAmharic);
+            playTranslationButton.addEventListener('click', speakEnglish);
+
+            // Swap button click listener
+            swapButton.addEventListener('click', () => {
+                const amharicText = transcriptContainer.textContent;
+                const englishText = translationContainer.textContent;
+
+                // Swap the content
+                transcriptContainer.textContent = englishText;
+                translationContainer.textContent = amharicText;
+
+                // Since we're swapping, the new content might need a new translation
+                if (transcriptContainer.textContent.trim() !== '') {
+                    // Check if the current language is Amharic (after swap) and translate to English
+                    if (recognition.lang === 'am-ET') {
+                        recognition.lang = 'en-US';
+                        translateToAmharic(transcriptContainer.textContent);
+                    } else {
+                        recognition.lang = 'am-ET';
+                        translateToEnglish(transcriptContainer.textContent);
+                    }
+                }
+            });
+            
+            // This is a crucial step to make sure the voices are loaded before we can check them.
+            window.speechSynthesis.onvoiceschanged = () => {
+                // Initial check to warn the user if Amharic is not supported
+                if (!isLanguageSupported('am')) {
+                    statusDiv.textContent = 'Amharic TTS voice may not be supported by your browser. English TTS will work, but Amharic text-to-speech may not.';
+                }
+            };
+            
+        } else {
+            // Handle browsers that do not support the Web Speech API
+            document.body.innerHTML = `
+                <div class="container">
+                    <h1>Sorry</h1>
+                    <p id="status" style="color: #dc2626;">This browser does not support Speech Recognition or Speech Synthesis. Please use Google Chrome or another compatible browser.</p>
+                </div>
+            `;
+        }
+    </script>
+
+</body>
+</html>
